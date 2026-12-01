@@ -237,3 +237,10 @@ create policy comprovantes_owner_read on storage.objects
     and exists (select 1 from public.bolaos b
                 -- `objects.name` qualificado: sem isso, `name` vira `bolaos.name` dentro da subconsulta.
                 where b.id::text = (storage.foldername(objects.name))[1] and b.owner_id = (select auth.uid())));
+
+-- O dono apaga os comprovantes ao excluir o bolão (a linha em bolaos apaga os participantes em cascata).
+create policy comprovantes_owner_delete on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'comprovantes'
+    and exists (select 1 from public.bolaos b
+                where b.id::text = (storage.foldername(objects.name))[1] and b.owner_id = (select auth.uid())));

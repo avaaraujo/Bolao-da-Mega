@@ -64,6 +64,8 @@ export interface Platform {
   signOut(): Promise<void>;
   listMyBolaos(): Promise<Edition[]>;
   createBolao(input: NewBolao): Promise<Edition>;
+  /** Apaga a sala inteira (inscrições, números e comprovantes). Só o dono. Não tem volta. */
+  deleteBolao(code: string): Promise<void>;
   /** O organizador logado tem a conferência de Pix por IA liberada. */
   aiReviewEnabled?(): Promise<boolean>;
   /** Fonte de dados de uma sala. Instâncias são reaproveitadas por código. */
