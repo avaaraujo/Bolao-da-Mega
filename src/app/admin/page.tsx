@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowRight, Copy } from "@phosphor-icons/react";
+import { ArrowRight, Copy, Trash } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { useAdminUser } from "@/components/bolao-provider";
 import { Button, Field, InkTitle, Label, Sheet } from "@/components/riso";
@@ -18,6 +18,8 @@ export default function MeusBoloes() {
   const [list, setList] = useState<Edition[] | null>(null);
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [deleting, setDeleting] = useState<string | null>(null); // código do bolão pedindo confirmação
+  const [removing, setRemoving] = useState(false);
   const [form, setForm] = useState({
     name: "",
     quotaPrice: "60",
@@ -53,6 +55,20 @@ export default function MeusBoloes() {
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Não deu para criar o bolão.");
       setBusy(false);
+    }
+  }
+
+  async function remove(b: Edition) {
+    setRemoving(true);
+    try {
+      await platform.deleteBolao(b.code);
+      setList((l) => l?.filter((x) => x.code !== b.code) ?? l);
+      setDeleting(null);
+      toast.success(`Bolão ${b.name} excluído.`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Não deu para excluir o bolão.");
+    } finally {
+      setRemoving(false);
     }
   }
 
@@ -110,7 +126,32 @@ export default function MeusBoloes() {
                   >
                     <Copy size={18} weight="bold" aria-hidden="true" /> Copiar link
                   </button>
+                  {deleting !== b.code && (
+                    <button
+                      type="button"
+                      onClick={() => setDeleting(b.code)}
+                      className="condensed flex min-h-11 items-center gap-1 text-[17px] font-extrabold uppercase text-ink-soft underline underline-offset-4 sm:ml-auto"
+                    >
+                      <Trash size={18} weight="bold" aria-hidden="true" /> Excluir
+                    </button>
+                  )}
                 </div>
+                {deleting === b.code && (
+                  <div role="alert" className="mt-1 flex flex-col gap-3 border-2 border-ink p-4">
+                    <p className="text-[16px] leading-snug text-ink">
+                      Excluir <strong>{b.name}</strong> apaga todas as inscrições, números e comprovantes. O link do bolão para de
+                      funcionar. Não dá para desfazer.
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button variant="outline" onClick={() => setDeleting(null)} disabled={removing}>
+                        Cancelar
+                      </Button>
+                      <Button variant="solid" onClick={() => remove(b)} disabled={removing}>
+                        {removing ? "Excluindo…" : "Excluir de vez"}
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </li>
             ))}
           </ul>

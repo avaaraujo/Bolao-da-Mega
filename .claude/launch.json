@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "bolao-dev", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--port", "3077"], "port": 3077 }
+    { "name": "bolao-dev", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--port", "3077"], "port": 3077 },
+    { "name": "bolao-demo", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--port", "3077"], "port": 3077, "env": { "NEXT_PUBLIC_DATA_SOURCE": "mock" } }
   ]
 }

@@ -243,6 +243,15 @@ export function createMockPlatform(): Platform {
       emit();
       return edition;
     },
+    async deleteBolao(code: string) {
+      const k = code.toUpperCase();
+      try {
+        localStorage.removeItem(roomKey(k));
+      } catch {}
+      writeRooms(readRooms().filter((c) => c.toUpperCase() !== k));
+      sources.delete(k);
+      emit();
+    },
     source(code) {
       const k = code.toUpperCase();
       let s = sources.get(k);

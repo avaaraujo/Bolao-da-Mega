@@ -264,6 +264,23 @@ function createSource(code: string): DataSource {
   };
 }
 
+/**
+ * Apaga os comprovantes da sala (`<bolao_id>/<token>/<arquivo>`), inclusive os que foram trocados.
+ * Melhor esforço: se o bucket recusar, a sala é apagada mesmo assim e os arquivos ficam órfãos.
+ */
+async function removeReceipts(bolaoId: string) {
+  try {
+    const bucket = db().storage.from(BUCKET);
+    const { data: folders } = await bucket.list(bolaoId, { limit: 1000 });
+    const paths: string[] = [];
+    for (const folder of folders ?? []) {
+      const { data: files } = await bucket.list(`${bolaoId}/${folder.name}`, { limit: 1000 });
+      for (const f of files ?? []) paths.push(`${bolaoId}/${folder.name}/${f.name}`);
+    }
+    for (let i = 0; i < paths.length; i += 100) await bucket.remove(paths.slice(i, i + 100));
+  } catch {}
+}
+
 const sources = new Map<string, DataSource>();
 
 export function createSupabasePlatform(): Platform {
@@ -307,6 +324,18 @@ export function createSupabasePlatform(): Platform {
       });
       fail(error);
       return editionFromRow(data);
+    },
+    async deleteBolao(code: string) {
+      const k = code.toUpperCase();
+      const { data: b, error: findError } = await db().from("bolaos").select("id").eq("code", k).maybeSingle();
+      fail(findError);
+      if (!b) throw new Error("Bolão não encontrado ou não é seu.");
+      await removeReceipts(String(b.id));
+      // RLS: um delete que não é do dono não dá erro, só não apaga nada. Por isso o `select`.
+      const { data, error } = await db().from("bolaos").delete().eq("id", b.id).select("id");
+      fail(error);
+      if (!data?.length) throw new Error("Não deu para excluir este bolão.");
+      sources.delete(k);
     },
     async aiReviewEnabled() {
       const { data } = await db().from("ai_reviewers").select("user_id").limit(1);
