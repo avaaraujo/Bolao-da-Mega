@@ -343,6 +343,7 @@ const DONE: Partial<Record<PaymentStatus, string>> = {
   aprovado: "Pix aprovado",
   recusado: "Pix recusado",
   em_analise: "de volta para conferir",
+  aguardando: "de volta para sem Pix",
 };
 
 function PaymentDetail({ p, quotaPrice, onDecided }: { p: Participant; quotaPrice: number; onDecided: (id: string) => void }) {
@@ -455,10 +456,28 @@ function PaymentDetail({ p, quotaPrice, onDecided }: { p: Participant; quotaPric
         </div>
       )}
 
-      {!p.receipt && (
+      {!p.receipt && p.payment !== "aprovado" && (
         <>
           <p className="text-[15px] text-ink-soft">Ainda não mandou comprovante.</p>
           <Reminder p={p} />
+          {/* Pagamento por fora do Pix (dinheiro, a cota do próprio organizador): aprova sem comprovante. */}
+          <div className="mt-4 flex flex-col gap-2 border-t border-dashed border-ink/30 pt-4">
+            <p className="text-[14px] leading-snug text-ink-soft">
+              Pagou {brlShort(p.quotas * quotaPrice)} por fora do Pix, ou é a sua própria cota?
+            </p>
+            <Button variant="outline" className="min-h-12" onClick={() => set("aprovado")} disabled={busy}>
+              Aprovar sem comprovante
+            </Button>
+          </div>
+        </>
+      )}
+
+      {!p.receipt && p.payment === "aprovado" && (
+        <>
+          <p className="text-[15px] text-ink-soft">Aprovado sem comprovante.</p>
+          <Button variant="outline" onClick={() => set("aguardando")} disabled={busy}>
+            Voltar para sem Pix
+          </Button>
         </>
       )}
     </div>
