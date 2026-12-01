@@ -36,7 +36,9 @@ function steps(p: Participant, base: string, token: string, editable: boolean, j
           ? "Falta pagar e mandar o comprovante."
           : p.payment === "recusado"
             ? "Comprovante recusado. Mande outro."
-            : `Enviado em ${dateTime(p.receipt!.uploadedAt)}.`,
+            : p.receipt
+              ? `Enviado em ${dateTime(p.receipt.uploadedAt)}.`
+              : "Pagamento confirmado pelo organizador.",
       href: `${base}/p/${token}/pagamento`,
       action: p.payment === "aguardando" || p.payment === "recusado" ? "Pagar" : "Ver",
     },
