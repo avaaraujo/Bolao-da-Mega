@@ -177,6 +177,14 @@ function createSource(code: string): DataSource {
         }),
       );
     },
+    async deleteParticipant(id) {
+      const snap = must(code);
+      const p = snap.participants.find((x) => x.id === id);
+      if (!p || p.receipt || p.payment === "aprovado") throw new Error("Não deu para excluir: a inscrição mudou ou já tem comprovante.");
+      snap.participants = snap.participants.filter((x) => x.id !== id);
+      write(code, snap);
+      emit();
+    },
     async updateEdition(patch) {
       const snap = must(code);
       snap.edition = { ...snap.edition, ...patch };
