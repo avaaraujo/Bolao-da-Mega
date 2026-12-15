@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { approvedTotals, planGames, rankNumbers } from "../rules";
+import { approvedTotals, planGames, quotasLeft, rankNumbers } from "../rules";
 import { seedSnapshot } from "./seed";
 
 describe("seedSnapshot", () => {
-  it("reproduz o exemplo de 102 cotas aprovadas", () => {
+  it("tem 90 cotas aprovadas", () => {
     const { edition, participants } = seedSnapshot();
     const totals = approvedTotals(participants, edition.quotaPrice);
-    expect(totals.quotas).toBe(102);
-    expect(totals.total).toBe(6120);
-    expect(planGames(totals.total, edition.betPrice).sizes).toEqual([12, 9, 7, 6, 6, 6, 6, 6]);
+    expect(totals.quotas).toBe(90);
+    expect(totals.total).toBe(5400);
+    expect(quotasLeft(participants)).toBe(4);
+    expect(planGames(totals.total, edition.betPrice)).toEqual({ sizes: [11, 10, 10, 7, 7, 6, 6, 6, 6], leftover: 0 });
   });
 
   it("é determinístico e tem números válidos", () => {

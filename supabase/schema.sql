@@ -48,6 +48,33 @@ create table public.participants (
 );
 create index participants_bolao_idx on public.participants(bolao_id);
 
+-- Teto de 100 cotas por bolão (o mesmo MAX_BOLAO_QUOTAS de src/lib/rules.ts). Contam todas as
+-- cotas menos as recusadas. Vale para a inscrição, para um novo comprovante de quem foi recusado e
+-- para mudanças do organizador. A trava na linha do bolão impede que duas inscrições passem juntas.
+create or replace function public.enforce_quota_cap()
+returns trigger
+language plpgsql security definer set search_path = public as $$
+declare taken int; left_ int;
+begin
+  if new.payment = 'recusado' then return new; end if;
+  if tg_op = 'UPDATE' and old.payment <> 'recusado' and new.quotas <= old.quotas then return new; end if;
+  perform 1 from public.bolaos where id = new.bolao_id for update;
+  select coalesce(sum(quotas), 0) into taken from public.participants
+   where bolao_id = new.bolao_id and payment <> 'recusado' and id <> new.id;
+  left_ := greatest(0, 100 - taken);
+  if new.quotas > left_ then
+    raise exception '%', case
+      when left_ = 0 then 'As 100 cotas deste bolão já foram preenchidas.'
+      when left_ = 1 then 'Resta só 1 cota neste bolão.'
+      else format('Restam só %s cotas neste bolão.', left_) end;
+  end if;
+  return new;
+end $$;
+
+create trigger participants_quota_cap
+  before insert or update of quotas, payment on public.participants
+  for each row execute function public.enforce_quota_cap();
+
 alter table public.bolaos enable row level security;
 alter table public.participants enable row level security;
 

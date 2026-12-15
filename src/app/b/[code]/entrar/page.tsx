@@ -8,26 +8,33 @@ import { rememberToken, useBolao } from "@/components/bolao-provider";
 import { ActionBar, BackLink, Button, Field, InkTitle, Label, Loading, Sheet } from "@/components/riso";
 import { brlShort, plural } from "@/lib/format";
 import { CountUp, gsap, reduced } from "@/components/motion";
+import { MAX_BOLAO_QUOTAS, quotasLeft } from "@/lib/rules";
 
-const MAX_QUOTAS = 50;
+/** Teto por pessoa; o bolão inteiro tem o seu (MAX_BOLAO_QUOTAS). */
+const MAX_PER_PERSON = 50;
 
 export default function Entrar() {
   const { snapshot, ds, base } = useBolao();
   const router = useRouter();
   const [name, setName] = useState("");
   const [contact, setContact] = useState("");
-  const [quotas, setQuotas] = useState(1);
+  const [wanted, setQuotas] = useState(1);
   const [busy, setBusy] = useState(false);
   const counter = useRef<HTMLOutputElement>(null);
 
   if (!snapshot) return <Loading />;
   const { edition } = snapshot;
+  const left = quotasLeft(snapshot.participants);
+  const max = Math.max(1, Math.min(MAX_PER_PERSON, left));
+  // Se outra pessoa entrou enquanto esta escolhia, o número cai para o que ainda cabe.
+  const quotas = Math.min(wanted, max);
   const total = quotas * edition.quotaPrice;
-  const open = edition.status === "aberta";
+  const full = left === 0;
+  const open = edition.status === "aberta" && !full;
 
   // O número de cotas vira como placa de placar: entra pelo lado para onde foi.
   function step(delta: number) {
-    setQuotas((q) => Math.min(MAX_QUOTAS, Math.max(1, q + delta)));
+    setQuotas(Math.min(max, Math.max(1, quotas + delta)));
     const el = counter.current?.firstElementChild;
     if (el && !reduced()) {
       gsap.fromTo(el, { yPercent: delta > 0 ? 55 : -55, opacity: 0, rotateX: delta > 0 ? -70 : 70 }, { yPercent: 0, opacity: 1, rotateX: 0, duration: 0.42, ease: "back.out(2.4)", clearProps: "transform" });
@@ -81,7 +88,7 @@ export default function Entrar() {
                   type="button"
                   aria-label="Mais uma cota"
                   onClick={() => step(1)}
-                  disabled={quotas >= MAX_QUOTAS}
+                  disabled={quotas >= max}
                   className="flex w-20 items-center justify-center text-blue-deep transition-colors hover:bg-paper-deep active:bg-yellow/50 disabled:text-blue/30"
                 >
                   <Plus size={28} weight="bold" />
@@ -96,11 +103,24 @@ export default function Entrar() {
                 {plural(total / edition.betPrice, "aposta simples", "apostas simples")} da Mega. Você escolhe 6 números uma vez só, não
                 importa quantas cotas.
               </p>
+              {!full && left <= MAX_PER_PERSON && (
+                <p className="mt-2 text-[15px] font-semibold leading-snug text-ink">
+                  {left === 1 ? "Resta só 1 cota" : `Restam ${left} cotas`} das {MAX_BOLAO_QUOTAS} deste bolão.
+                </p>
+              )}
             </section>
           </>
         }
         bar={
-          <ActionBar note={open ? undefined : "As inscrições estão fechadas."}>
+          <ActionBar
+            note={
+              edition.status !== "aberta"
+                ? "As inscrições estão fechadas."
+                : full
+                  ? `As ${MAX_BOLAO_QUOTAS} cotas deste bolão já foram preenchidas.`
+                  : undefined
+            }
+          >
             <Button type="submit" disabled={busy || !open}>
               {busy ? "Guardando…" : "Continuar para o Pix"} <ArrowRight size={20} weight="bold" aria-hidden="true" />
             </Button>

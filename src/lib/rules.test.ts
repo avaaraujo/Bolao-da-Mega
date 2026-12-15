@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildGames, gameCost, planGames, rankNumbers } from "./rules";
+import { buildGames, gameCost, planGames, quotaCapError, quotasLeft, rankNumbers } from "./rules";
 import type { Participant } from "./types";
 
 function voter(id: string, numbers: number[], at: string, payment: Participant["payment"] = "aprovado"): Participant {
@@ -83,5 +83,25 @@ describe("buildGames", () => {
   it("completa com não votados quando o ranking é curto demais", () => {
     const games = buildGames([5, 9, 33], [6], 6);
     expect(games[0].numbers).toEqual([1, 2, 3, 5, 9, 33]);
+  });
+});
+
+describe("teto de cotas do bolão", () => {
+  const withQuotas = (id: string, quotas: number, payment: Participant["payment"]) => ({ ...voter(id, [], "2026-12-01T00:00:00Z", payment), quotas });
+
+  it("conta todo mundo menos os recusados", () => {
+    const ps = [withQuotas("a", 50, "aprovado"), withQuotas("b", 30, "aguardando"), withQuotas("c", 15, "em_analise"), withQuotas("d", 40, "recusado")];
+    expect(quotasLeft(ps)).toBe(5);
+    expect(quotaCapError(ps, 5)).toBeNull();
+    expect(quotaCapError(ps, 6)).toBe("Restam só 5 cotas neste bolão.");
+    // O recusado volta só se couber (ele mesmo não conta contra si).
+    expect(quotaCapError(ps, 40, "d")).toBe("Restam só 5 cotas neste bolão.");
+  });
+
+  it("avisa quando lotou", () => {
+    const ps = [withQuotas("a", 50, "aprovado"), withQuotas("b", 50, "aprovado")];
+    expect(quotasLeft(ps)).toBe(0);
+    expect(quotaCapError(ps, 1)).toBe("As 100 cotas deste bolão já foram preenchidas.");
+    expect(quotaCapError([withQuotas("a", 99, "aprovado")], 2)).toBe("Resta só 1 cota neste bolão.");
   });
 });

@@ -180,7 +180,7 @@ export default function EdicaoPage() {
       <section className="mt-12 border-t-2 border-dashed border-ink/30 pt-5">
         <Label>Modo demo</Label>
         <p className="mt-2 text-[15px] leading-snug text-ink-soft">
-          Os dados ficam só neste navegador. Restaurar volta aos 44 participantes de exemplo (102 cotas aprovadas).
+          Os dados ficam só neste navegador. Restaurar volta aos 44 participantes de exemplo (90 cotas aprovadas).
         </p>
         {confirmReset ? (
           <div className="mt-3 grid grid-cols-2 gap-2">

@@ -97,6 +97,26 @@ export function approvedTotals(participants: Participant[], quotaPrice: number) 
   return { people: approved.length, quotas, total: quotas * quotaPrice };
 }
 
+/** Teto de cotas por bolão. Igual ao gatilho `enforce_quota_cap` em supabase/schema.sql. */
+export const MAX_BOLAO_QUOTAS = 100;
+
+/** Cotas que ocupam vaga: todas menos as recusadas (aguardando Pix e em análise seguram a vaga). */
+export function reservedQuotas(participants: Participant[], exceptId?: string) {
+  return participants.reduce((s, p) => (p.payment === "recusado" || p.id === exceptId ? s : s + p.quotas), 0);
+}
+
+export function quotasLeft(participants: Participant[], exceptId?: string) {
+  return Math.max(0, MAX_BOLAO_QUOTAS - reservedQuotas(participants, exceptId));
+}
+
+/** Mensagem de erro quando `wanted` cotas não cabem; null se cabem. */
+export function quotaCapError(participants: Participant[], wanted: number, exceptId?: string): string | null {
+  const left = quotasLeft(participants, exceptId);
+  if (wanted <= left) return null;
+  if (left === 0) return `As ${MAX_BOLAO_QUOTAS} cotas deste bolão já foram preenchidas.`;
+  return left === 1 ? "Resta só 1 cota neste bolão." : `Restam só ${left} cotas neste bolão.`;
+}
+
 /** Cinco níveis fixos de retícula para o mapa de calor (0 = sem voto). */
 export function heatLevel(votes: number, maxVotes: number): 0 | 1 | 2 | 3 | 4 | 5 {
   if (votes <= 0 || maxVotes <= 0) return 0;
