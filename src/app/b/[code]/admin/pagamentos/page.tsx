@@ -469,6 +469,7 @@ function PaymentDetail({ p, quotaPrice, onDecided }: { p: Participant; quotaPric
               Aprovar sem comprovante
             </Button>
           </div>
+          <DeleteParticipant p={p} onDeleted={onDecided} />
         </>
       )}
 
@@ -479,6 +480,53 @@ function PaymentDetail({ p, quotaPrice, onDecided }: { p: Participant; quotaPric
             Voltar para sem Pix
           </Button>
         </>
+      )}
+    </div>
+  );
+}
+
+/** Apagar quem se inscreveu e nunca pagou (desistiu, inscrição repetida). Some da lista e libera as cotas. */
+function DeleteParticipant({ p, onDeleted }: { p: Participant; onDeleted: (id: string) => void }) {
+  const { ds } = useBolao();
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function remove() {
+    setBusy(true);
+    const restore = await collapse(document.getElementById(`pix-${p.id}`));
+    try {
+      await ds.deleteParticipant(p.id);
+      onDeleted(p.id);
+      toast.success(`Inscrição de ${p.name} excluída.`);
+    } catch (err) {
+      restore();
+      toast.error(err instanceof Error ? err.message : "Não deu para excluir.");
+      setBusy(false);
+      setConfirming(false);
+    }
+  }
+
+  return (
+    <div className="mt-4 flex flex-col gap-2 border-t border-dashed border-ink/30 pt-4">
+      {confirming ? (
+        <>
+          <p className="text-[15px] leading-snug text-ink">
+            Excluir a inscrição de <strong>{p.name}</strong> ({plural(p.quotas, "cota", "cotas")})? O link pessoal e os números
+            somem, e não dá para desfazer.
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="outline" onClick={() => setConfirming(false)} disabled={busy}>
+              Cancelar
+            </Button>
+            <Button variant="solid" onClick={remove} disabled={busy}>
+              {busy ? "Excluindo…" : "Sim, excluir"}
+            </Button>
+          </div>
+        </>
+      ) : (
+        <Button variant="danger" className="min-h-11 self-start text-[15px]" onClick={() => setConfirming(true)}>
+          Excluir inscrição
+        </Button>
       )}
     </div>
   );

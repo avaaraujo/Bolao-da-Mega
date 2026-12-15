@@ -241,6 +241,20 @@ function createSource(code: string): DataSource {
       emit();
       return snap!.participants.find((p) => p.id === id)!;
     },
+    async deleteParticipant(id) {
+      // Só some quem não mandou comprovante nem foi aprovado; a RLS garante que o bolão é seu.
+      const { data, error } = await db()
+        .from("participants")
+        .delete()
+        .eq("id", id)
+        .is("receipt_path", null)
+        .neq("payment", "aprovado")
+        .select("id");
+      fail(error);
+      if (!data?.length) throw new Error("Não deu para excluir: a inscrição mudou ou já tem comprovante.");
+      await load();
+      emit();
+    },
     async updateEdition(patch) {
       const row: Row = {};
       if (patch.name !== undefined) row.name = patch.name;

@@ -29,6 +29,8 @@ export interface DataSource {
   setNumbers(token: string, numbers: number[]): Promise<Participant>;
 
   setPayment(id: string, status: PaymentStatus, reason?: string): Promise<Participant>;
+  /** O organizador apaga uma inscrição sem comprovante e não aprovada (libera as cotas). */
+  deleteParticipant(id: string): Promise<void>;
   updateEdition(patch: Partial<Edition>): Promise<Edition>;
   saveGames(games: Game[] | null): Promise<void>;
 
