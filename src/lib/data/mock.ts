@@ -1,6 +1,7 @@
 import { DEMO_CODE, seedSnapshot } from "./seed";
 import type { AdminUser, DataSource, NewBolao, Platform, Snapshot } from "./source";
 import type { Edition, Participant } from "../types";
+import { quotaCapError } from "../rules";
 
 /** Modo demo: várias salas no localStorage, cada uma no seu próprio espaço. Sem senha de verdade. */
 const ROOMS = "bolao-da-mega:demo:rooms:v2";
@@ -84,6 +85,14 @@ function mutateParticipant(
   return next;
 }
 
+/** Quem foi recusado não ocupa vaga; ao voltar (novo comprovante ou aprovação), precisa caber no teto. */
+function reactivate(code: string, p: Participant): Participant {
+  if (p.payment !== "recusado") return p;
+  const full = quotaCapError(must(code).participants, p.quotas, p.id);
+  if (full) throw new Error(full);
+  return p;
+}
+
 function createSource(code: string): DataSource {
   const key = roomKey(code);
   return {
@@ -103,6 +112,8 @@ function createSource(code: string): DataSource {
     async createParticipant({ name, contact, quotas }) {
       const snap = must(code);
       if (snap.edition.status !== "aberta") throw new Error("As inscrições estão fechadas.");
+      const full = quotaCapError(snap.participants, quotas);
+      if (full) throw new Error(full);
       const p: Participant = {
         id: `p${Date.now().toString(36)}${randomToken(4)}`,
         token: randomToken(),
@@ -125,7 +136,7 @@ function createSource(code: string): DataSource {
       return mutateParticipant(
         code,
         (p) => p.token === tok,
-        (p) => ({ ...p, receipt, payment: "em_analise", rejectReason: null }),
+        (p) => ({ ...reactivate(code, p), receipt, payment: "em_analise", rejectReason: null }),
       );
     },
     // Demo: simula a conferência por IA (sem chamar API nenhuma) para mostrar o fluxo.
@@ -159,7 +170,11 @@ function createSource(code: string): DataSource {
       return mutateParticipant(
         code,
         (p) => p.id === id,
-        (p) => ({ ...p, payment: status, rejectReason: status === "recusado" ? reason?.trim() || null : null }),
+        (p) => ({
+          ...(status === "recusado" ? p : reactivate(code, p)),
+          payment: status,
+          rejectReason: status === "recusado" ? reason?.trim() || null : null,
+        }),
       );
     },
     async updateEdition(patch) {

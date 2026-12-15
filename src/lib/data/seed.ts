@@ -15,10 +15,11 @@ const NAMES = [
   "Otávio Brandão", "Pri Cardoso",
 ];
 
-// Cotas dos 40 aprovados somam 102 (o exemplo do Avá: R$ 6.120).
+// Cotas dos 40 aprovados somam 90 (R$ 5.400). Com as 6 em análise ou aguardando Pix, o bolão
+// fica com 96 das 100 cotas ocupadas: sobram 4 para testar a inscrição e o teto.
 const APPROVED_QUOTAS = [
-  5, 3, 2, 1, 4, 2, 3, 1, 2, 5, 2, 3, 1, 2, 4, 2, 1, 3, 2, 2,
-  5, 1, 2, 3, 2, 4, 1, 2, 3, 2, 1, 2, 4, 3, 2, 3, 5, 2, 2, 3,
+  2, 3, 2, 1, 4, 2, 3, 1, 2, 2, 2, 3, 1, 2, 4, 2, 1, 3, 2, 2,
+  2, 1, 2, 3, 2, 4, 1, 2, 3, 2, 1, 2, 4, 3, 2, 3, 2, 2, 2, 3,
 ];
 
 // Números "da sorte" aparecem com mais frequência, para o ranking ter forma.
