@@ -101,36 +101,47 @@ export function InkTitle({
   className?: string;
 }) {
   const font = { xl: "text-[15cqi]", lg: "text-[12.5cqi]", md: "text-[9cqi]" }[size];
+  const cqi = { xl: 0.15, lg: 0.125, md: 0.09 }[size];
   const ref = useRef<HTMLHeadingElement>(null);
 
   // Encaixa o título na largura da coluna, como um cartaz: encolhe o que não cabe,
   // e o título principal cresce até as bordas.
+  // Mede sem zerar a fonte antes: o Safari do iPhone mede o texto ainda no tamanho antigo
+  // logo depois da troca, e o título entrava num ciclo de encolher e estourar.
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const fit = () => {
-      el.style.fontSize = "";
-      const base = parseFloat(getComputedStyle(el).fontSize);
+    let lastWidth = -1;
+    const fit = (force: boolean) => {
+      const width = el.clientWidth;
+      // Mudança só de altura vem do próprio ajuste: não há o que refazer.
+      if (!force && width === lastWidth) return;
+      lastWidth = width;
       const text = el.lastElementChild as HTMLElement | null;
-      const scale = el.clientWidth / (text?.getBoundingClientRect().width || el.scrollWidth);
+      const textWidth = text?.offsetWidth || el.scrollWidth;
+      const current = parseFloat(getComputedStyle(el).fontSize);
+      if (!width || !textWidth || !current) return;
+      // O tamanho da classe (cqi), calculado à mão para não precisar tirar o estilo inline.
+      const base = containerWidth(el) * cqi;
       // Empilhado na capa do desktop, o título vira cartaz: cresce até a largura da coluna,
       // mas nunca passa de um terço da altura da tela.
       const stacked = stack && window.matchMedia("(min-width: 1024px)").matches;
-      const next = Math.min(scale, stacked ? (size === "xl" ? 3.4 : 2.2) : size === "xl" ? 2.2 : 1);
-      let px = base * next * 0.985;
+      const cap = stacked ? (size === "xl" ? 3.4 : 2.2) : size === "xl" ? 2.2 : 1;
+      let px = Math.min((current * width) / textWidth, base * cap) * 0.985;
       if (stacked) px = Math.min(px, (Math.min(window.innerHeight, SPREAD_HEIGHT) * 0.34) / (children.split("\n").length * 0.84));
-      if (Math.abs(px / base - 1) > 0.005) el.style.fontSize = `${Math.floor(px * 10) / 10}px`;
+      if (Math.abs(px / current - 1) > 0.005) el.style.fontSize = `${Math.floor(px * 10) / 10}px`;
     };
-    fit();
-    document.fonts?.ready.then(fit);
-    const ro = new ResizeObserver(fit);
+    const refit = () => fit(true);
+    fit(true);
+    document.fonts?.ready.then(refit);
+    const ro = new ResizeObserver(() => fit(false));
     ro.observe(el.parentElement ?? el);
-    if (stack) window.addEventListener("resize", fit);
+    if (stack) window.addEventListener("resize", refit);
     return () => {
       ro.disconnect();
-      window.removeEventListener("resize", fit);
+      window.removeEventListener("resize", refit);
     };
-  }, [children, size, stack]);
+  }, [children, size, stack, cqi]);
 
   return (
     <Tag
@@ -146,6 +157,17 @@ export function InkTitle({
       <span className={cx("ink-top relative inline-block text-pink", stack ? "whitespace-nowrap lg:whitespace-pre" : "whitespace-pre")}>{children}</span>
     </Tag>
   );
+}
+
+/** Largura de conteúdo do container de consulta mais próximo (a base do `cqi`); sem um, a tela. */
+function containerWidth(el: HTMLElement) {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const cs = getComputedStyle(p);
+    if (cs.containerType && cs.containerType !== "normal") {
+      return p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    }
+  }
+  return window.innerWidth;
 }
 
 /** Faixa de informação em fio azul. */
