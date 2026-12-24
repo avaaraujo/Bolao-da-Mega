@@ -114,7 +114,7 @@ export default function Bilhete() {
   const bar =
     edition.status === "apostada" ? (
       <ButtonLink href={`${base}/resultado`}>
-        Ver ranking e jogos <ArrowRight size={20} weight="bold" aria-hidden="true" />
+        {edition.drawn ? "Ver resultado do sorteio" : "Ver ranking e jogos"} <ArrowRight size={20} weight="bold" aria-hidden="true" />
       </ButtonLink>
     ) : next ? (
       <ButtonLink href={next.href!}>

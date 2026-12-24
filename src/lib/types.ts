@@ -13,6 +13,7 @@ export type Edition = {
   deadline: string; // ISO date (último dia de inscrição)
   drawDate: string; // ISO date do sorteio
   status: EditionStatus;
+  drawn?: number[] | null; // dezenas sorteadas, publicadas pelo organizador para os participantes
 };
 
 export type PaymentStatus = "aguardando" | "em_analise" | "aprovado" | "recusado";

@@ -30,7 +30,7 @@ export function Home() {
     </ButtonLink>
   ) : edition.status === "apostada" ? (
     <ButtonLink href={`${base}/resultado`}>
-      Ver ranking e jogos <ArrowRight size={20} weight="bold" aria-hidden="true" />
+      {edition.drawn ? "Ver resultado do sorteio" : "Ver ranking e jogos"} <ArrowRight size={20} weight="bold" aria-hidden="true" />
     </ButtonLink>
   ) : (
     <ButtonLink href="#" aria-disabled="true" className="pointer-events-none bg-paper-deep text-ink-soft">
