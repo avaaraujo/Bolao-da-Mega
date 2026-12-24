@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import type { Game } from "@/lib/types";
 import { brlShort, pad2 } from "@/lib/format";
 import { cx, Stamp } from "./riso";
@@ -47,7 +47,18 @@ export function CostBar({ games, total }: { games: Game[]; total: number }) {
   );
 }
 
-export function GameList({ games, highlight = [] }: { games: Game[]; highlight?: number[] }) {
+export function GameList({
+  games,
+  highlight = [],
+  aside,
+  note,
+}: {
+  games: Game[];
+  highlight?: number[];
+  /** Troca o custo, à direita do título do jogo. */
+  aside?: (g: Game) => ReactNode;
+  note?: (g: Game) => string;
+}) {
   // As dezenas caem do globo e quicam até o lugar.
   const ref = useRef<HTMLOListElement>(null);
   useDrop(ref, "[data-ball]");
@@ -60,8 +71,9 @@ export function GameList({ games, highlight = [] }: { games: Game[]; highlight?:
               <span aria-hidden="true" className={cx("ink inline-block h-3.5 w-3.5 rounded-[2px]", INKS[g.index % INKS.length])} />
               Jogo {g.index + 1} · {g.size} números
             </span>
-            <span className="text-[19px] font-extrabold tabular-nums text-ink">{brlShort(g.cost)}</span>
+            <span className="text-[19px] font-extrabold tabular-nums text-ink">{aside ? aside(g) : brlShort(g.cost)}</span>
           </div>
+          {note?.(g) && <p className="semi text-[16px] font-bold text-ink">{note(g)}</p>}
           <p className="semi grid grid-cols-6 gap-y-1 text-[22px] font-bold leading-tight text-blue-deep">
             {g.numbers.map((n) => (
               <span key={n} data-ball className="relative inline-block justify-self-start px-0.5">
