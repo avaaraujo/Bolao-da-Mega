@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildGames, gameCost, planGames, quotaCapError, quotasLeft, rankNumbers } from "./rules";
+import { buildGames, gameCost, planGames, quotaCapError, quotasLeft, rankNumbers, sameGames } from "./rules";
 import type { Participant } from "./types";
 
 function voter(id: string, numbers: number[], at: string, payment: Participant["payment"] = "aprovado"): Participant {
@@ -17,6 +17,17 @@ function voter(id: string, numbers: number[], at: string, payment: Participant["
     createdAt: at,
   };
 }
+
+describe("sameGames", () => {
+  const live = [{ index: 0, size: 6, cost: 6, numbers: [1, 2, 3, 4, 5, 6] }];
+  it("ignora a ordem dos campos que vem do banco", () => {
+    expect(sameGames([{ cost: 6, size: 6, index: 0, numbers: [1, 2, 3, 4, 5, 6] }], live)).toBe(true);
+  });
+  it("percebe número ou jogo diferente", () => {
+    expect(sameGames([{ ...live[0], numbers: [1, 2, 3, 4, 5, 7] }], live)).toBe(false);
+    expect(sameGames([...live, live[0]], live)).toBe(false);
+  });
+});
 
 describe("gameCost", () => {
   it("segue a tabela da Mega a R$ 6", () => {

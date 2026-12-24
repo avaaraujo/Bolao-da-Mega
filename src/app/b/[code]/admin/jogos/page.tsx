@@ -8,7 +8,7 @@ import { useBolao } from "@/components/bolao-provider";
 import { ExportImageButton } from "@/components/export-button";
 import { CostBar, GameList, gamesAsText } from "@/components/jogos";
 import { Button, Label, Strip, Dot } from "@/components/riso";
-import { approvedTotals, buildGames, planGames, rankNumbers } from "@/lib/rules";
+import { approvedTotals, buildGames, planGames, rankNumbers, sameGames } from "@/lib/rules";
 import { brlShort, plural } from "@/lib/format";
 import { summarizeSizes } from "@/lib/labels";
 
@@ -23,7 +23,7 @@ export default function Jogos() {
   const plan = planGames(totals.total, edition.betPrice);
   const live = buildGames(ranking, plan.sizes, edition.betPrice);
   const games = saved ?? live;
-  const stale = saved !== null && JSON.stringify(saved) !== JSON.stringify(live);
+  const stale = saved !== null && !sameGames(saved, live);
   const released = edition.status === "apostada";
 
   async function copyList() {
@@ -46,9 +46,9 @@ export default function Jogos() {
     toast.success("Ranking e jogos liberados para todo mundo.");
   }
 
-  const actions = released ? undefined : !saved || stale ? (
+  const actions = released ? undefined : !saved ? (
     <Button onClick={confirm} disabled={live.length === 0}>
-      {stale ? "Reconfirmar com o caixa atual" : "Confirmar estes jogos"}
+      Confirmar estes jogos
     </Button>
   ) : confirmingRelease ? (
     <>
@@ -65,7 +65,14 @@ export default function Jogos() {
       </div>
     </>
   ) : (
-    <Button onClick={() => setConfirmingRelease(true)}>Apostas feitas: liberar resultado</Button>
+    <>
+      <Button onClick={() => setConfirmingRelease(true)}>Apostas feitas: liberar resultado</Button>
+      {stale && (
+        <Button variant="outline" onClick={confirm} disabled={live.length === 0}>
+          Trocar pelos jogos do caixa atual
+        </Button>
+      )}
+    </>
   );
 
   const list =
@@ -114,9 +121,9 @@ export default function Jogos() {
             {plan.leftover > 0 && <p className="mt-2 text-[15px] text-ink-soft">Sobra {brlShort(plan.leftover)}.</p>}
           </section>
 
-          {stale && (
+          {stale && !released && (
             <p className="mt-5 rounded-md bg-pink/15 px-3 py-2.5 text-[15px] leading-snug text-ink">
-              O caixa ou os votos mudaram depois que você confirmou. Reconfirme para os jogos refletirem o ranking atual.
+              O caixa ou os votos mudaram depois que você confirmou. Se já apostou estes jogos na Caixa, não troque: é só liberar o resultado.
             </p>
           )}
         </>

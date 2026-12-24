@@ -177,34 +177,36 @@ export default function EdicaoPage() {
         </div>
       </section>
 
-      <section className="mt-12 border-t-2 border-dashed border-ink/30 pt-5">
-        <Label>Modo demo</Label>
-        <p className="mt-2 text-[15px] leading-snug text-ink-soft">
-          Os dados ficam só neste navegador. Restaurar volta aos 44 participantes de exemplo (90 cotas aprovadas).
-        </p>
-        {confirmReset ? (
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <Button variant="outline" onClick={() => setConfirmReset(false)}>
-              Cancelar
+      {ds.reset && (
+        <section className="mt-12 border-t-2 border-dashed border-ink/30 pt-5">
+          <Label>Modo demo</Label>
+          <p className="mt-2 text-[15px] leading-snug text-ink-soft">
+            Os dados ficam só neste navegador. Restaurar volta aos 44 participantes de exemplo (90 cotas aprovadas).
+          </p>
+          {confirmReset ? (
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <Button variant="outline" onClick={() => setConfirmReset(false)}>
+                Cancelar
+              </Button>
+              <Button
+                variant="solid"
+                onClick={async () => {
+                  await ds.reset?.();
+                  setDraft({});
+                  setConfirmReset(false);
+                  toast.success("Dados de exemplo restaurados.");
+                }}
+              >
+                Restaurar
+              </Button>
+            </div>
+          ) : (
+            <Button variant="danger" className="mt-3 min-h-11 text-[15px]" onClick={() => setConfirmReset(true)}>
+              Restaurar dados de exemplo
             </Button>
-            <Button
-              variant="solid"
-              onClick={async () => {
-                await ds.reset?.();
-                setDraft({});
-                setConfirmReset(false);
-                toast.success("Dados de exemplo restaurados.");
-              }}
-            >
-              Restaurar
-            </Button>
-          </div>
-        ) : (
-          <Button variant="danger" className="mt-3 min-h-11 text-[15px]" onClick={() => setConfirmReset(true)}>
-            Restaurar dados de exemplo
-          </Button>
-        )}
-      </section>
+          )}
+        </section>
+      )}
     </AdminSheet>
   );
 }
