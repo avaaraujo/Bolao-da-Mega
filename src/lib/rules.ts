@@ -91,6 +91,11 @@ export function buildGames(ranking: number[], sizes: number[], betPrice: number)
   });
 }
 
+/** Mesmos jogos? Compara só os números: o banco (jsonb) devolve os campos em outra ordem. */
+export function sameGames(a: Game[], b: Game[]): boolean {
+  return a.length === b.length && a.every((g, i) => g.numbers.join() === b[i].numbers.join());
+}
+
 export function approvedTotals(participants: Participant[], quotaPrice: number) {
   const approved = participants.filter((p) => p.payment === "aprovado");
   const quotas = approved.reduce((s, p) => s + p.quotas, 0);
