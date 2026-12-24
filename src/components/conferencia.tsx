@@ -1,23 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 import { useBolao, useStoredValue, writeStoredValue } from "@/components/bolao-provider";
 import { GameList } from "@/components/jogos";
-import { cx, Label } from "@/components/riso";
-import { plural } from "@/lib/format";
+import { Button, cx, Label } from "@/components/riso";
+import { pad2, plural } from "@/lib/format";
 import { PICK } from "@/lib/rules";
 import { checkGame, parseDrawn, splitDigits, type GameCheck } from "@/lib/sorteio";
 import type { Game } from "@/lib/types";
 
 const EMPTY: string[] = Array(PICK).fill("");
 
-function parseCells(raw: string | null | undefined): string[] {
+function parseCells(raw: string | null | undefined, published: number[] | null): string[] {
   try {
     const list = JSON.parse(raw ?? "null");
     if (Array.isArray(list) && list.length === PICK && list.every((c) => typeof c === "string")) return list;
   } catch {}
-  return EMPTY;
+  return published ? published.map(pad2) : EMPTY;
 }
 
 function prizes(c: Pick<GameCheck, "sena" | "quina" | "quadra">) {
@@ -30,12 +31,18 @@ function prizes(c: Pick<GameCheck, "sena" | "quina" | "quadra">) {
     .join(" + ");
 }
 
-/** O organizador digita as 6 dezenas sorteadas e vê o que cada jogo acertou. Fica guardado só neste aparelho. */
+/**
+ * O organizador digita as 6 dezenas sorteadas e vê o que cada jogo acertou. O rascunho fica neste aparelho;
+ * os participantes só veem depois do "Mostrar para os participantes".
+ */
 export function Conferencia({ games }: { games: Game[] | null }) {
-  const { base, code } = useBolao();
+  const { base, code, ds, snapshot } = useBolao();
+  const [busy, setBusy] = useState(false);
+  const published = snapshot?.edition.drawn ?? null;
+  const released = snapshot?.edition.status === "apostada";
   const key = `bolao-da-mega:sorteio:${code.toUpperCase()}`;
   const raw = useStoredValue("local", key);
-  const cells = useMemo(() => parseCells(raw), [raw]);
+  const cells = useMemo(() => parseCells(raw, published), [raw, published]);
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
   const parsed = parseDrawn(cells);
   const error = parsed && "error" in parsed ? parsed.error : null;
@@ -47,7 +54,7 @@ export function Conferencia({ games }: { games: Game[] | null }) {
     try {
       current = localStorage.getItem(key);
     } catch {}
-    writeStoredValue("local", key, JSON.stringify(parseCells(current).map(fn)));
+    writeStoredValue("local", key, JSON.stringify(parseCells(current, published).map(fn)));
   }
 
   function change(i: number, text: string) {
@@ -63,6 +70,21 @@ export function Conferencia({ games }: { games: Game[] | null }) {
     const start = parts.length >= PICK ? 0 : i;
     edit((c, k) => parts[k - start]?.slice(0, 2) ?? c);
   }
+
+  async function publish(numbers: number[] | null) {
+    setBusy(true);
+    edit((c) => c); // guarda o rascunho aqui: ao tirar da página, os números continuam nos campos
+    try {
+      await ds.updateEdition({ drawn: numbers });
+      toast.success(numbers ? "Os participantes já veem a conferência." : "A conferência saiu da página dos participantes.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Não deu para salvar. Tente de novo.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const same = !!drawn && !!published && drawn.every((n) => published.includes(n));
 
   if (!games) {
     return (
@@ -128,13 +150,41 @@ export function Conferencia({ games }: { games: Game[] | null }) {
       </div>
       <div aria-live="polite">
         {error && <p className="mt-3 rounded-md bg-pink/15 px-3 py-2.5 text-[15px] leading-snug text-ink">{error}</p>}
-        {drawn && <Verdict games={games} drawn={drawn} />}
       </div>
+      {drawn && !same && released && (
+        <Button className="mt-3 w-full" disabled={busy} onClick={() => publish(drawn)}>
+          {published ? "Trocar o que os participantes veem" : "Mostrar para os participantes"}
+        </Button>
+      )}
+      {drawn && !released && (
+        <p className="mt-3 text-[15px] leading-snug text-ink-soft">
+          Só você vê esta conferência. Para mostrar aos participantes, antes libere o resultado na{" "}
+          <Link href={`${base}/admin/jogos`} className="font-bold text-blue-deep underline underline-offset-4">
+            aba Jogos
+          </Link>
+          .
+        </p>
+      )}
+      {released && published && (
+        <p className="mt-3 text-[15px] leading-snug text-ink">
+          Os participantes veem: <strong className="semi font-bold">{published.map(pad2).join(" ")}</strong>.{" "}
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => publish(null)}
+            className="min-h-11 font-bold text-blue-deep underline underline-offset-4"
+          >
+            Tirar da página
+          </button>
+        </p>
+      )}
+      <div aria-live="polite">{drawn && <Verdict games={games} drawn={drawn} wonNote="Confira o valor do prêmio e os bilhetes na Caixa." />}</div>
     </section>
   );
 }
 
-function Verdict({ games, drawn }: { games: Game[]; drawn: number[] }) {
+/** Veredito do sorteio e os jogos, do que mais acertou para o que menos acertou. */
+export function Verdict({ games, drawn, wonNote }: { games: Game[]; drawn: number[]; wonNote: string }) {
   const checks = new Map(games.map((g) => [g.index, checkGame(g, drawn)]));
   const all = [...checks.values()];
   const total = {
@@ -152,7 +202,7 @@ function Verdict({ games, drawn }: { games: Game[]; drawn: number[] }) {
         <p className="semi text-[20px] font-bold leading-snug">{won ? `Premiado! ${won}` : "Nenhum jogo premiado."}</p>
         <p className="mt-1 text-[15px] leading-snug">
           {won
-            ? "Confira o valor do prêmio e os bilhetes na Caixa."
+            ? wonNote
             : best > 0
               ? `O máximo foi ${plural(best, "acerto", "acertos")} num mesmo jogo. A Mega paga a partir de 4.`
               : "Nenhum dos números sorteados está nos jogos."}

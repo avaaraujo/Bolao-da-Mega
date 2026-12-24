@@ -76,6 +76,7 @@ function editionFromRow(r: Row): Edition {
     deadline: String(r.deadline),
     drawDate: String(r.draw_date),
     status: r.status as Edition["status"],
+    drawn: (r.drawn as number[] | null) ?? null,
   };
 }
 
@@ -265,6 +266,7 @@ function createSource(code: string): DataSource {
       if (patch.deadline !== undefined) row.deadline = patch.deadline;
       if (patch.drawDate !== undefined) row.draw_date = patch.drawDate;
       if (patch.status !== undefined) row.status = patch.status;
+      if (patch.drawn !== undefined) row.drawn = patch.drawn;
       const { data, error } = await db().from("bolaos").update(row).eq("code", code).select().single();
       fail(error);
       emit();

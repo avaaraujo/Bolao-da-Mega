@@ -1,9 +1,10 @@
 "use client";
 
 import { useBolao, useMyTokens } from "@/components/bolao-provider";
+import { Verdict } from "@/components/conferencia";
 import { CostBar, GameList } from "@/components/jogos";
 import { RankingList } from "@/components/ranking";
-import { BackLink, ButtonLink, InkTitle, Label, Loading, Sheet, Strip, Dot } from "@/components/riso";
+import { BackLink, ButtonLink, InkTitle, Label, Loading, NumberChip, Sheet, Strip, Dot } from "@/components/riso";
 import { HeatGrid, HeatLegend } from "@/components/volante";
 import { approvedTotals, rankNumbers } from "@/lib/rules";
 import { brlShort, dayMonth, plural } from "@/lib/format";
@@ -42,7 +43,11 @@ export default function Resultado() {
       side={
         <>
           <section className="lg:mt-0">
-            <GameList games={games} highlight={myNumbers} />
+            {edition.drawn ? (
+              <Verdict games={games} drawn={edition.drawn} wonNote="O organizador confere o valor do prêmio na Caixa." />
+            ) : (
+              <GameList games={games} highlight={myNumbers} />
+            )}
           </section>
 
           <section className="mt-9">
@@ -71,9 +76,24 @@ export default function Resultado() {
         {dayMonth(edition.drawDate)}
       </Strip>
 
+      {edition.drawn && (
+        <section className="mt-7">
+          <Label>Números sorteados</Label>
+          <div className="mt-3 flex flex-wrap justify-between gap-1">
+            {edition.drawn.map((n) => (
+              <NumberChip key={n} n={n} size="lg" />
+            ))}
+          </div>
+        </section>
+      )}
+
       <section className="mt-7">
         <Label aside={plural(games.length, "jogo", "jogos")}>Os jogos do grupo</Label>
-        {myNumbers.length > 0 && <p className="mt-1.5 text-[15px] text-ink-soft">Seus números aparecem carimbados de rosa.</p>}
+        {edition.drawn ? (
+          <p className="mt-1.5 text-[15px] text-ink-soft">Os números sorteados aparecem carimbados de rosa.</p>
+        ) : (
+          myNumbers.length > 0 && <p className="mt-1.5 text-[15px] text-ink-soft">Seus números aparecem carimbados de rosa.</p>
+        )}
         <div className="mt-3 mb-5">
           <CostBar games={games} total={totals.total} />
         </div>

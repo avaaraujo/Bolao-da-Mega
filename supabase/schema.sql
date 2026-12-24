@@ -17,6 +17,11 @@ create table public.bolaos (
   status text not null default 'rascunho'
     check (status in ('rascunho', 'aberta', 'fechada', 'apostada')),
   games jsonb,                                     -- jogos confirmados pelo organizador
+  drawn int[] constraint bolaos_drawn_six check (  -- dezenas sorteadas, publicadas pelo organizador
+    cardinality(drawn) = 6
+    and drawn <@ array[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,
+                       31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]
+  ),
   created_at timestamptz not null default now()
 );
 create index bolaos_owner_idx on public.bolaos(owner_id);
@@ -124,7 +129,7 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------- visão pública da sala
--- Devolve a sala e os participantes SEM token, contato nem comprovante, e SEM números (nem jogos)
+-- Devolve a sala e os participantes SEM token, contato nem comprovante, e SEM números (nem jogos nem sorteio)
 -- até o status "apostada", exceto as linhas cujo
 -- token o aparelho informa (as próprias inscrições de quem está olhando).
 create or replace function public.get_public_snapshot(p_code text, p_tokens text[] default '{}')
@@ -134,7 +139,7 @@ language sql security definer stable set search_path = public as $$
     'bolao', jsonb_build_object(
       'id', b.id, 'code', b.code, 'name', b.name, 'quotaPrice', b.quota_price, 'betPrice', b.bet_price,
       'pixKey', b.pix_key, 'pixHolder', b.pix_holder, 'deadline', b.deadline, 'drawDate', b.draw_date,
-      'status', b.status),
+      'status', b.status, 'drawn', case when b.status = 'apostada' then to_jsonb(b.drawn) else null end),
     'games', case when b.status = 'apostada' then b.games else null end,
     'participants', coalesce((
       select jsonb_agg(jsonb_build_object(
