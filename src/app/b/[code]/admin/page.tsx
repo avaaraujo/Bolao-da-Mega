@@ -7,6 +7,7 @@ import { useBolao } from "@/components/bolao-provider";
 import { toast } from "sonner";
 import { Button, Label, Strip, Dot } from "@/components/riso";
 import { approvedTotals, gameCost, planGames } from "@/lib/rules";
+import { Conferencia } from "@/components/conferencia";
 import { CostBar } from "@/components/jogos";
 import { CountUp } from "@/components/motion";
 import { brlShort, dayMonth, plural } from "@/lib/format";
@@ -72,6 +73,8 @@ export default function Painel() {
       <Strip className="mt-4 lg:mt-0">
         {STATUS_LABEL[edition.status]} <Dot /> prazo {dayMonth(edition.deadline)} <Dot /> sorteio {dayMonth(edition.drawDate)}
       </Strip>
+
+      {(edition.status === "fechada" || edition.status === "apostada") && <Conferencia games={games} />}
 
       {todo.length > 0 ? (
         <section className="mt-5">
